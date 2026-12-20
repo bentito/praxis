@@ -39,6 +39,8 @@ coverage.json
 !.claude/
 !.hooks/
 !/.oss-scanner/
+!/.praxis-bot/
+/.praxis-bot/**/__pycache__/
 .claude/*
 !.claude/CLAUDE.md
 

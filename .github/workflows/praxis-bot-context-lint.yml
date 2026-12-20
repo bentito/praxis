@@ -1,0 +1,52 @@
+name: praxis-bot (context lint)
+
+# ------------------------------------------------------------------------------
+# Workflow Settings
+# ------------------------------------------------------------------------------
+#
+# Keeps the .praxis-bot/ shared context honest: every repo path referenced in
+# routing.yaml, invariants.md, and areas/*.md must exist at HEAD, and the bot's
+# offline unit tests must pass. Code paths are included in the triggers so a
+# refactor that moves or deletes a referenced file fails here instead of
+# silently staling the context packs.
+
+on:
+  push:
+    paths:
+      - ".praxis-bot/**"
+      - "AGENTS.md"
+      - ".github/workflows/praxis-bot-*"
+      - "crates/**"
+      - "tests/**"
+      - "examples/**"
+      - "Cargo.toml"
+      - "Makefile"
+  pull_request:
+    paths:
+      - ".praxis-bot/**"
+      - "AGENTS.md"
+      - ".github/workflows/praxis-bot-*"
+      - "crates/**"
+      - "tests/**"
+      - "examples/**"
+      - "Cargo.toml"
+      - "Makefile"
+
+permissions:
+  contents: read
+
+jobs:
+  context-lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Verify context references exist at HEAD
+        run: python3 .praxis-bot/scripts/verify_context_refs.py
+
+      - name: Run praxis-bot unit tests
+        run: python3 -m unittest discover -s .praxis-bot/scripts -p "test_*.py" -v

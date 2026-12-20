@@ -1,0 +1,54 @@
+name: praxis-bot (pre-PR gate)
+
+# ------------------------------------------------------------------------------
+# Workflow Settings
+# ------------------------------------------------------------------------------
+#
+# Deterministic pre-PR signoff gate (zero LLM calls). A PR from someone outside
+# OWNER/MEMBER/COLLABORATOR must link `Fixes #N` to an issue that carries
+# `bot/plan-ready` (or `maintainer/plan-approved`) and is assigned to the PR
+# author; otherwise the bot explains how to recover and closes the PR. Put
+# `[demo-enforce-gate]` in the PR title or body to apply the gate to owners.
+#
+# Security: pull_request_target runs with a write token, so this workflow
+# NEVER checks out PR head code. It sparse-checks-out only .praxis-bot from the
+# base commit and runs that trusted gate script. PR text is read from
+# GITHUB_EVENT_PATH, never interpolated into shell.
+
+on:
+  pull_request_target:
+    types: [opened, reopened, edited]
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: write
+
+concurrency:
+  group: praxis-bot-pr-gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out trusted base-branch gate scripts only (never the PR head)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          sparse-checkout: .praxis-bot
+          persist-credentials: false
+
+      - name: Mint praxis-bot GitHub App token
+        id: app-token
+        if: ${{ vars.PRAXIS_BOT_APP_ID != '' }}
+        uses: actions/create-github-app-token@d72941d797fd3113feb6b93fd0dec494b13a2547 # v1
+        with:
+          app-id: ${{ vars.PRAXIS_BOT_APP_ID }}
+          private-key: ${{ secrets.PRAXIS_BOT_APP_PRIVATE_KEY }}
+
+      - name: Run deterministic PR gate
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
+        run: python3 .praxis-bot/scripts/praxis_bot.py pr-gate

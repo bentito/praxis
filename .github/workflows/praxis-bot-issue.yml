@@ -1,0 +1,62 @@
+name: praxis-bot (issues)
+
+# ------------------------------------------------------------------------------
+# Workflow Settings
+# ------------------------------------------------------------------------------
+#
+# ASDLC shared-context bot. Runs `@praxis-bot brief` when an issue is assigned
+# and answers `@praxis-bot brief | ask | handoff | prompt | learn: | help`
+# comments on issues, grounded in the Git-versioned packs under .praxis-bot/.
+#
+# Security: comment and issue bodies are never interpolated into shell. The
+# script reads them from GITHUB_EVENT_PATH. Comments carrying the bot's own
+# marker are filtered here and again in Python (loop prevention).
+#
+# Auth: mints a praxis-bot GitHub App token when vars.PRAXIS_BOT_APP_ID is set,
+# otherwise falls back to GITHUB_TOKEN so forks work with zero App setup.
+# Without secrets.LLM_API_KEY the bot runs in offline deterministic mode.
+
+on:
+  issues:
+    types: [assigned]
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: praxis-bot-issue-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  respond:
+    if: >-
+      github.event_name == 'issues' ||
+      (github.event.issue.pull_request == null &&
+      contains(github.event.comment.body, '@praxis-bot') &&
+      !contains(github.event.comment.body, '<!-- praxis-bot-response -->'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out default branch (trusted bot scripts and context packs)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Mint praxis-bot GitHub App token
+        id: app-token
+        if: ${{ vars.PRAXIS_BOT_APP_ID != '' }}
+        uses: actions/create-github-app-token@d72941d797fd3113feb6b93fd0dec494b13a2547 # v1
+        with:
+          app-id: ${{ vars.PRAXIS_BOT_APP_ID }}
+          private-key: ${{ secrets.PRAXIS_BOT_APP_PRIVATE_KEY }}
+
+      - name: Run praxis-bot
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_BASE_URL: ${{ vars.LLM_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta/openai/' }}
+          LLM_MODEL: ${{ vars.LLM_MODEL || 'gemini-4-hydrogen' }}
+        run: python3 .praxis-bot/scripts/praxis_bot.py issue-event

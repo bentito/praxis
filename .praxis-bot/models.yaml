@@ -1,0 +1,27 @@
+tiers:
+  standard:
+    api_model: "gemini-4-hydrogen"
+    name: "Gemini 4 Hydrogen (Medium Effort)"
+    when: "Single-crate scope, clear existing trait/module pattern to mirror, or labeled 'good first issue'."
+    reasoning_effort: "medium"
+  high_reasoning:
+    api_model: "gemini-4-hydrogen"
+    name: "Gemini 4 Hydrogen (High Effort)"
+    when: "Multi-crate boundary changes, async/Pingora lifecycle lifetimes, TLS/FIPS security invariants, or architecture/RFC conformance work."
+    reasoning_effort: "high"
+
+triggers_high_reasoning:
+  labels:
+    - area/tls
+    - area/security
+    - area/fips
+    - area/architecture
+  min_matched_routes: 2
+  keywords:
+    - lifetime
+    - deadlock
+    - reload
+    - fips
+    - mtls
+    - unsafe
+    - conformance

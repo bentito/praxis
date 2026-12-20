@@ -1,0 +1,53 @@
+base_context:
+  - AGENTS.md
+  - .praxis-bot/invariants.md
+
+routes:
+  - id: filters
+    pack: .praxis-bot/areas/filters.md
+    labels:
+      - area/filters
+      - area/policy
+    keywords:
+      - filter
+      - HttpFilter
+      - TcpFilter
+      - header
+      - rate-limit
+      - policy
+    search_roots:
+      - crates/filter
+  - id: protocol
+    pack: .praxis-bot/areas/protocol.md
+    labels:
+      - area/protocol
+      - area/http
+      - area/tcp
+    keywords:
+      - pingora
+      - listener
+      - upstream
+      - websocket
+      - grpc
+      - http
+      - proxy
+    search_roots:
+      - crates/protocol
+      - crates/core
+  - id: security-and-tls
+    pack: .praxis-bot/areas/security-and-tls.md
+    labels:
+      - area/tls
+      - area/security
+      - area/fips
+    keywords:
+      - tls
+      - mtls
+      - openssl
+      - rustls
+      - fips
+      - certificate
+      - header spoofing
+    search_roots:
+      - crates/tls
+      - crates/core
