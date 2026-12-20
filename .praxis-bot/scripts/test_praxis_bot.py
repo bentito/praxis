@@ -47,6 +47,11 @@ class ScriptedLLM(pb.LLMClient):
         return self.replies.pop(0) if self.replies else {"role": "assistant", "content": "final answer"}
 
 
+def setUpModule() -> None:  # noqa: N802 - unittest hook
+    """Tests assume the default handle; a PRAXIS_BOT_HANDLE in the caller's shell must not leak in."""
+    os.environ.pop("PRAXIS_BOT_HANDLE", None)
+
+
 def seeded_github() -> pb.FakeGitHub:
     """FakeGitHub with the demo issue #42 (area/filters + area/tls, assigned to `contributor`)."""
     gh = pb.FakeGitHub()
@@ -218,6 +223,30 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(pb.parse_command("@praxis-bot dance").verb, "help")
         self.assertIsNone(pb.parse_command("hey @praxis-bot brief"))
         self.assertIsNone(pb.parse_command("@praxis-botty brief"))
+        self.assertIsNone(pb.parse_command("@praxis-bot-demo brief"))
+
+    def test_handle_from_env(self) -> None:
+        for raw, expected in (("", "praxis-bot"), ("praxis-bot-demo", "praxis-bot-demo"),
+                              ("@praxis-bot-demo", "praxis-bot-demo"), ("bad handle!", "praxis-bot"),
+                              ("-leading-dash", "praxis-bot")):
+            with mock.patch.dict(os.environ, {"PRAXIS_BOT_HANDLE": raw}):
+                self.assertEqual(pb.handle_from_env(), expected, raw)
+
+    def test_custom_handle_parses_and_renders(self) -> None:
+        self.assertEqual(pb.parse_command("@praxis-bot-demo ask why?", "praxis-bot-demo").verb, "ask")
+        self.assertIsNone(pb.parse_command("@praxis-bot brief", "praxis-bot-demo"))
+        gh = seeded_github()
+        with mock.patch.dict(os.environ, {"PRAXIS_BOT_HANDLE": "praxis-bot-demo"}):
+            bot = pb.PraxisBot(gh, mock_llm(), REPO_ROOT)
+        self.assertEqual(bot.mention, "@praxis-bot-demo")
+        skipped = bot.handle_issue_event("issue_comment", comment_event(gh, "@praxis-bot brief", "contributor"))
+        self.assertTrue(skipped.startswith("skip: comment does not start with @praxis-bot-demo"))
+        self.assertEqual(bot.handle_issue_event("issue_comment", comment_event(gh, "@praxis-bot-demo brief", "contributor")), "brief")
+        body = gh.posted(42)[-1]
+        self.assertIn("`@praxis-bot-demo ask <question>`", body)
+        self.assertIn("`@praxis-bot-demo handoff`", body)
+        self.assertNotIn("@praxis-bot ", body)
+        self.assertNotIn("`@praxis-bot`", body)
 
     def test_assignment_brief_has_required_sections(self) -> None:
         gh = seeded_github()

@@ -7,6 +7,8 @@ name: praxis-bot (issues)
 # ASDLC shared-context bot. Runs `@praxis-bot brief` when an issue is assigned
 # and answers `@praxis-bot brief | ask | handoff | prompt | learn: | help`
 # comments on issues, grounded in the Git-versioned packs under .praxis-bot/.
+# Forks can rename the mention handle with vars.PRAXIS_BOT_HANDLE (for example
+# to match their App name, `praxis-bot-demo`).
 #
 # Security: comment and issue bodies are never interpolated into shell. The
 # script reads them from GITHUB_EVENT_PATH. Comments carrying the bot's own
@@ -35,7 +37,7 @@ jobs:
     if: >-
       github.event_name == 'issues' ||
       (github.event.issue.pull_request == null &&
-      contains(github.event.comment.body, '@praxis-bot') &&
+      contains(github.event.comment.body, format('@{0}', vars.PRAXIS_BOT_HANDLE || 'praxis-bot')) &&
       !contains(github.event.comment.body, '<!-- praxis-bot-response -->'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -56,6 +58,7 @@ jobs:
       - name: Run praxis-bot
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
+          PRAXIS_BOT_HANDLE: ${{ vars.PRAXIS_BOT_HANDLE || 'praxis-bot' }}
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           LLM_BASE_URL: ${{ vars.LLM_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta/openai/' }}
           LLM_MODEL: ${{ vars.LLM_MODEL || 'gemini-4-hydrogen' }}
