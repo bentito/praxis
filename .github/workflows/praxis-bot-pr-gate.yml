@@ -12,8 +12,12 @@ name: praxis-bot (pre-PR gate)
 #
 # Security: pull_request_target runs with a write token, so this workflow
 # NEVER checks out PR head code. It sparse-checks-out only .praxis-bot from the
-# base commit and runs that trusted gate script. PR text is read from
+# base branch and runs that trusted gate script. PR text is read from
 # GITHUB_EVENT_PATH, never interpolated into shell.
+#
+# No `ref:` on checkout: for pull_request_target the default ref is the latest
+# commit on the PR's base branch. `pull_request.base.sha` can lag behind it
+# (it is captured when the PR was opened), which would run stale gate code.
 
 on:
   pull_request_target:
@@ -36,7 +40,6 @@ jobs:
       - name: Check out trusted base-branch gate scripts only (never the PR head)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.pull_request.base.sha }}
           sparse-checkout: .praxis-bot
           persist-credentials: false
 
@@ -51,4 +54,5 @@ jobs:
       - name: Run deterministic PR gate
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
+          PRAXIS_BOT_HANDLE: ${{ vars.PRAXIS_BOT_HANDLE || 'praxis-bot' }}
         run: python3 .praxis-bot/scripts/praxis_bot.py pr-gate
