@@ -209,6 +209,19 @@ class LoopPreventionTests(unittest.TestCase):
         self.assertEqual(sum(pb.CAP_NOTICE_MARKER in body for body in gh.posted(42)), 1)
 
 
+class HallucinationGuardTests(unittest.TestCase):
+    """Backticked paths with line suffixes are checked without the suffix."""
+
+    def test_line_suffixes_are_stripped(self) -> None:
+        text = (
+            "`crates/protocol/src/http/hyper/admission.rs:10,129` "
+            "`crates/filter/src/builtins/http/observability/request_id.rs:24,175-210` "
+            "`crates/core/src/reserved_headers.rs:104-111` `crates/filter/src/registry.rs#L638-L715` "
+            "`crates/filter/src/nope.rs:3,4`"
+        )
+        self.assertEqual(pb.unverified_paths(REPO_ROOT, text), ["crates/filter/src/nope.rs"])
+
+
 class CommandTests(unittest.TestCase):
     """Command parsing and the issue handlers' required output."""
 

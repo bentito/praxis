@@ -538,7 +538,7 @@ def unverified_paths(repo_root: Path, markdown: str) -> list[str]:
     missing: list[str] = []
     root_real = os.path.realpath(repo_root)
     for match in re.finditer(r"`([^`\n]+)`", markdown):
-        token = re.sub(r"(?::\d+(?:-\d+)?|#L\d+(?:-L?\d+)?)$", "", match.group(1).strip())
+        token = re.sub(r"(?::\d+(?:-\d+)?(?:,\s*\d+(?:-\d+)?)*|#L\d+(?:-L?\d+)?)$", "", match.group(1).strip())
         if vcr.is_candidate_repo_path(token) and not vcr.path_exists_in_repo(repo_root, root_real, token):
             if token not in missing:
                 missing.append(token)
