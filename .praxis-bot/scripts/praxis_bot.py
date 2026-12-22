@@ -1566,7 +1566,7 @@ class PraxisBot:
             + f"\n**Recommended model tier:** **{tier.name}** — `{tier.api_model}`, `reasoning_effort: {tier.reasoning_effort}`\n"
             + f"- Why: {'; '.join(tier.reasons)} (rubric: `.praxis-bot/models.yaml`)\n"
             + f"- When this tier applies: {neutralize(str(tier.tier.get('when', '')))}\n\n"
-            + "**Copy-paste into Claude Code, Codex, or Cursor:**\n\n"
+            + "**Copy-paste into a coding agent:**\n\n"
             + "````markdown\n" + prompt.strip() + "\n````\n"
             + self._hallucination_note(summary)
         )
